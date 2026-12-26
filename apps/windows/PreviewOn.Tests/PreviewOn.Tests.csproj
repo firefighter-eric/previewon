@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\PreviewOn.Core\PreviewOn.Core.csproj" />
+    <Content Include="..\..\..\tests\contracts\page-edits.tsv" Link="page-edits.tsv" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

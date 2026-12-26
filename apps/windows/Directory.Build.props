@@ -1,0 +1,19 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
+    <TargetPlatformMinVersion>10.0.19041.0</TargetPlatformMinVersion>
+    <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
+    <RuntimeIdentifier Condition="'$(Platform)'=='ARM64'">win-arm64</RuntimeIdentifier>
+    <PlatformTarget Condition="'$(RuntimeIdentifier)'=='win-arm64'">arm64</PlatformTarget>
+    <PlatformTarget Condition="'$(PlatformTarget)'==''">x64</PlatformTarget>
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)'==''">win-x64</RuntimeIdentifier>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <Version>0.1.0</Version>
+    <DefaultItemExcludes>$(DefaultItemExcludes);bin\**;obj\**</DefaultItemExcludes>
+    <KernelPath Condition="'$(KernelPath)'=='' and '$(RuntimeIdentifier)'=='win-arm64'">$(MSBuildThisFileDirectory)..\..\target\aarch64-pc-windows-msvc\release\previewon_ffi.dll</KernelPath>
+    <KernelPath Condition="'$(KernelPath)'==''">$(MSBuildThisFileDirectory)..\..\target\release\previewon_ffi.dll</KernelPath>
+  </PropertyGroup>
+</Project>

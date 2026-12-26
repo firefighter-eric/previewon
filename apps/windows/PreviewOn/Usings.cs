@@ -1,0 +1,13 @@
+global using Microsoft.UI.Xaml;
+global using Microsoft.UI.Xaml.Controls;
+global using Microsoft.UI.Xaml.Input;
+global using Microsoft.UI.Xaml.Media;
+global using Microsoft.UI.Xaml.Media.Imaging;
+global using Microsoft.UI.Xaml.Automation;
+global using PreviewOn.Core;
+global using PreviewOn.Kernel;
+global using Windows.System;
+global using Style = PreviewOn.Kernel.Style;
+global using Page = PreviewOn.Kernel.Page;
+global using Path = System.IO.Path;
+global using static Microsoft.UI.Xaml.Visibility;

@@ -22,10 +22,10 @@ Linux       GTK 4 + Rust       → Rust API ────────────
 | [bindings/c](../../bindings/c/include/previewon.h) | 已实现。C ABI v1，静态库供 Mac 链接，动态库和 Wasm 暴露同一组函数 |
 | [bindings/swift](../../bindings/swift/Kernel.swift) | 已实现。持有句柄、转换错误和不可变快照 |
 | [apps/macos](../../apps/macos/Sources) | 已实现首版。SwiftPM 编译，AppKit 管理应用和窗口，SwiftUI 管理侧栏，PDFKit 绘制文档 |
-| [apps/windows](../../apps/windows/README.md) | 预留。C#、WinUI 3、Windows App SDK，通过 [LibraryImport 与 SafeHandle](../../bindings/dotnet/README.md) 管理本机 DLL |
+| [apps/windows](../../apps/windows/README.md) | 已实现原生开发版。C#、WinUI 3、Windows App SDK，通过 [LibraryImport 与 SafeHandle](../../bindings/dotnet/README.md) 管理本机 DLL |
 | [apps/linux](../../apps/linux/README.md) | 预留。Rust、GTK 4、GIO、桌面文件选择门户，直接调用 Rust crate |
 | [apps/web](../../apps/web/README.md) | 当前产品体验基准。React、Canvas、文本层、PDF.js、pdf-lib 和 [Wasm 绑定](../../bindings/wasm/kernel.ts)。独立 Worker 处理文档解析和图片效果 |
-| [tests/contracts](../../tests/contracts/README.md) | 各客户端必须得到一致结果的编辑序列，当前由 Rust、Swift、Wasm 三方回放 |
+| [tests/contracts](../../tests/contracts/README.md) | 各客户端必须得到一致结果的编辑序列，当前由 Rust、Swift、Wasm 和 .NET 回放 |
 
 仓库根目录维护 Cargo workspace，当前成员只有 kernel 和 C 绑定。SwiftPM 独立构建 Mac 客户端。增加平台包时，将该平台 SDK 和依赖留在对应客户端的构建边界里，保持内核能单独离线测试。
 
@@ -70,14 +70,22 @@ Linux       GTK 4 + Rust       → Rust API ────────────
 
 图片导出使用 [RasterGeometry](../../apps/macos/Sources/Services/RasterGeometry.swift) 同时驱动系统保存面板与编码器。根据可见范围、方向和用户指定的长边对短边取整。PNG 可以保留透明度，JPEG 使用白色背景。输出统一在 sRGB 下绘制，保存前检查实际像素尺寸，不承诺原样保留元数据或色彩配置。
 
-## 5. AI 能力与隐私
+## 5. Windows 原生实现
+
+[主窗口](../../apps/windows/PreviewOn/MainWindow.xaml)采用 WinUI 3。窗口在 UI 线程持有独立的 [Book](../../apps/windows/PreviewOn.Core/Book.cs) 和 Rust 会话，向渲染和搜索任务分发页面快照。缩略图按可见项加载，阅读区仅为视口附近的页面创建图像。WIC 解码图片，Rust 调整非预乘 RGBA 像素，Windows OCR 在用户请求时处理当前页。
+
+[Input](../../apps/windows/PreviewOn.Core/Input.cs) 保留 PDF 原始字节直至关闭 PDFium 句柄。PDFium 调用跨窗口串行执行。显示与导出共用归一化坐标及图形路径。[PdfExport](../../apps/windows/PreviewOn.Core/PdfExport.cs) 按来源批量导入页面、写入裁剪、旋转和注解，用 PDFsharp 在重组副本上添加目录、书签与普通页内链接，再交回 PDFium 验证。未改动的单份 PDF 直接复制。[CopyWriter](../../apps/windows/PreviewOn.Core/CopyWriter.cs) 核对来源路径和文件身份，先写同目录临时文件再替换副本。
+
+Windows 以自包含单文件 EXE 分发，另用 NSIS 打包当前用户安装版。构建、版本和限制见 [Windows 说明](../../apps/windows/README.md)。
+
+## 6. AI 能力与隐私
 
 当前的 [TextRecognition](../../apps/macos/Sources/Services/TextRecognition.swift) 优先读取可见文本层，需要时使用系统 Vision 在本机按页 OCR。Vision 的识别框先通过 Rust 还原页面旋转，再映射到当前 CropBox。点选一行会在 PDFKit 页面叠加临时定位框，选择高亮才提交可撤销的命令。定位框不会出现在导出或打印中。应用不会自动索引文档库，也不调用外部推理服务。
 
 后续模型接入由宿主管理。输入只包含用户选定的页、区域、文字或低分辨率预览。返回结果应附带来源页和选区，便于跳回原文。批量改动先生成可检查的建议，确认后走相同的内核编辑与撤销流程。模型无权直接写文件。用户未开启外部服务时，文档内容留在设备上。
 
-## 6. 平台扩展
+## 7. 平台扩展
 
-后续桌面端先回放编辑序列，再实现原生文档视图。Windows 在 Windows 构建环境验收 UI、DLL 架构匹配及安装包。Linux 在真实桌面环境验收 Wayland、缩放与桌面门户。Web 已在本机 Chrome 验证核心流程，其他浏览器、读屏和大文件内存峰值仍需专门验收。
+后续桌面端先回放编辑序列，再实现原生文档视图。Windows 仍需 ARM64 实机、安装卸载和签名验收。Linux 在真实桌面环境验收 Wayland、缩放与桌面门户。Web 已在本机 Chrome 验证核心流程，其他浏览器、读屏和大文件内存峰值仍需专门验收。
 
 Mac 首版采用系统 PDFKit，避免先引入大型外部运行库。跨平台 PDF 后端仍需通过字体、透明度、文本坐标、复杂注解、表单、加密文件、授权和可再分发性评估。候选包括 PDFium 和平台原生方案。解析、渲染与写回独立验证，不能从阅读效果推断编辑保真度。

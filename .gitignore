@@ -16,3 +16,9 @@ node_modules/
 *.mobileprovision
 *.provisionprofile
 *.pfx
+.vs/
+apps/windows/**/bin/
+apps/windows/**/obj/
+bindings/dotnet/bin/
+bindings/dotnet/obj/
+*.csproj.user

@@ -1,0 +1,54 @@
+Unicode True
+RequestExecutionLevel user
+!include "MUI2.nsh"
+!include "LogicLib.nsh"
+Name "PreviewOn"
+OutFile "${OUTPUT}"
+InstallDir "$LOCALAPPDATA\Programs\PreviewOn"
+Icon "..\PreviewOn\PreviewOn.ico"
+UninstallIcon "..\PreviewOn\PreviewOn.ico"
+SetCompressor /SOLID lzma
+!define APPKEY "Software\Classes\Applications\PreviewOn.exe"
+!define UNKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\PreviewOn"
+!insertmacro MUI_PAGE_INSTFILES
+!define MUI_FINISHPAGE_RUN "$INSTDIR\PreviewOn.exe"
+!insertmacro MUI_PAGE_FINISH
+!insertmacro MUI_UNPAGE_CONFIRM
+!insertmacro MUI_UNPAGE_INSTFILES
+!insertmacro MUI_LANGUAGE "SimpChinese"
+
+Section
+  SetShellVarContext current
+  SetOutPath "$INSTDIR"
+  File /oname=PreviewOn.exe "${SOURCE}"
+  WriteUninstaller "$INSTDIR\Uninstall.exe"
+  CreateShortcut "$SMPROGRAMS\PreviewOn.lnk" "$INSTDIR\PreviewOn.exe"
+  WriteRegStr HKCU "${APPKEY}" "FriendlyAppName" "PreviewOn"
+  WriteRegStr HKCU "${APPKEY}\shell\open\command" "" '"$INSTDIR\PreviewOn.exe" "%1"'
+  WriteRegStr HKCU "${APPKEY}\SupportedTypes" ".pdf" ""
+  WriteRegStr HKCU "${APPKEY}\SupportedTypes" ".png" ""
+  WriteRegStr HKCU "${APPKEY}\SupportedTypes" ".jpg" ""
+  WriteRegStr HKCU "${APPKEY}\SupportedTypes" ".jpeg" ""
+  WriteRegStr HKCU "${APPKEY}\SupportedTypes" ".tif" ""
+  WriteRegStr HKCU "${APPKEY}\SupportedTypes" ".tiff" ""
+  WriteRegStr HKCU "${APPKEY}\SupportedTypes" ".bmp" ""
+  WriteRegStr HKCU "${APPKEY}\SupportedTypes" ".webp" ""
+  WriteRegStr HKCU "${UNKEY}" "DisplayName" "PreviewOn (${ARCH})"
+  WriteRegStr HKCU "${UNKEY}" "DisplayIcon" "$INSTDIR\PreviewOn.exe"
+  WriteRegStr HKCU "${UNKEY}" "DisplayVersion" "0.1.0"
+  WriteRegStr HKCU "${UNKEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
+  WriteRegDWORD HKCU "${UNKEY}" "NoModify" 1
+  WriteRegDWORD HKCU "${UNKEY}" "NoRepair" 1
+  System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
+SectionEnd
+
+Section "Uninstall"
+  SetShellVarContext current
+  Delete "$SMPROGRAMS\PreviewOn.lnk"
+  Delete "$INSTDIR\PreviewOn.exe"
+  Delete "$INSTDIR\Uninstall.exe"
+  RMDir "$INSTDIR"
+  DeleteRegKey HKCU "${APPKEY}"
+  DeleteRegKey HKCU "${UNKEY}"
+  System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
+SectionEnd
