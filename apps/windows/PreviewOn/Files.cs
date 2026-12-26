@@ -6,7 +6,6 @@ namespace PreviewOn;
 
 public sealed partial class MainWindow
 {
-    private static readonly string[] Extensions = [".pdf", ".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif", ".tiff", ".tif", ".heic", ".avif"];
     private byte[]? review;
 
     private async Task Pick(bool insert)
@@ -14,7 +13,7 @@ public sealed partial class MainWindow
         try
         {
             var picker = new FileOpenPicker(AppWindow.Id);
-            foreach (var ext in Extensions) picker.FileTypeFilter.Add(ext);
+            foreach (var ext in FileFormats.Extensions) picker.FileTypeFilter.Add(ext);
             var files = await picker.PickMultipleFilesAsync();
             if (files?.Count > 0) await OpenPaths(files.Select(f => f.Path).ToArray(), insert);
         }

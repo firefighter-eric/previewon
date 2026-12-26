@@ -23,6 +23,7 @@ Section
   File /oname=PreviewOn.exe "${SOURCE}"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   CreateShortcut "$SMPROGRAMS\PreviewOn.lnk" "$INSTDIR\PreviewOn.exe"
+  CreateShortcut "$SMPROGRAMS\PreviewOn 空格预览.lnk" "$INSTDIR\PreviewOn.exe" "--tray"
   WriteRegStr HKCU "${APPKEY}" "FriendlyAppName" "PreviewOn"
   WriteRegStr HKCU "${APPKEY}\shell\open\command" "" '"$INSTDIR\PreviewOn.exe" "%1"'
   WriteRegStr HKCU "${APPKEY}\SupportedTypes" ".pdf" ""
@@ -33,6 +34,9 @@ Section
   WriteRegStr HKCU "${APPKEY}\SupportedTypes" ".tiff" ""
   WriteRegStr HKCU "${APPKEY}\SupportedTypes" ".bmp" ""
   WriteRegStr HKCU "${APPKEY}\SupportedTypes" ".webp" ""
+  WriteRegStr HKCU "${APPKEY}\SupportedTypes" ".gif" ""
+  WriteRegStr HKCU "${APPKEY}\SupportedTypes" ".heic" ""
+  WriteRegStr HKCU "${APPKEY}\SupportedTypes" ".avif" ""
   WriteRegStr HKCU "${UNKEY}" "DisplayName" "PreviewOn (${ARCH})"
   WriteRegStr HKCU "${UNKEY}" "DisplayIcon" "$INSTDIR\PreviewOn.exe"
   WriteRegStr HKCU "${UNKEY}" "DisplayVersion" "0.1.0"
@@ -45,6 +49,7 @@ SectionEnd
 Section "Uninstall"
   SetShellVarContext current
   Delete "$SMPROGRAMS\PreviewOn.lnk"
+  Delete "$SMPROGRAMS\PreviewOn 空格预览.lnk"
   Delete "$INSTDIR\PreviewOn.exe"
   Delete "$INSTDIR\Uninstall.exe"
   RMDir "$INSTDIR"

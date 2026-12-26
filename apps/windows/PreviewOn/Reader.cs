@@ -376,7 +376,7 @@ public sealed partial class MainWindow
         catch (Exception e) { if (Valid()) Message($"页面显示失败。{e.Message}", true); }
     }
 
-    private static WriteableBitmap Bitmap(Pixels frame)
+    internal static WriteableBitmap Bitmap(Pixels frame)
     {
         var bitmap = new WriteableBitmap(frame.Width, frame.Height);
         using var buffer = bitmap.PixelBuffer.AsStream();

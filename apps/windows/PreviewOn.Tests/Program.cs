@@ -13,6 +13,12 @@ static void Error(int code, Action operation)
     throw new Exception($"Expected kernel error {code}");
 }
 
+foreach (var suffix in new[] { "pdf", "jpg", "jpeg", "png", "gif", "tif", "tiff", "bmp", "webp", "avif", "heic" })
+    Expect(FileFormats.CanPreview(@"C:\中文 带空格\My.Photo." + suffix.ToUpperInvariant()), suffix);
+foreach (var candidate in new[] { "", "relative.pdf", @"C:\photo.jpg.exe", @"C:\file.pdf.lnk", @"C:\photo.gif\", "https://example.org/a.jpg" })
+    Expect(!FileFormats.CanPreview(candidate), $"Invalid preview target {candidate}");
+Console.WriteLine("Picker and Explorer file filters passed");
+
 using (var k = new Session([new Source(1, 4)]))
 {
     int rows = 0;
@@ -113,6 +119,20 @@ try
 }
 finally { File.Delete(tmp); }
 Console.WriteLine("Mixed image and PDF readback passed");
+
+using (var fixture = Raster.Render(rotated, 160))
+{
+    foreach (var format in new[] { System.Drawing.Imaging.ImageFormat.Png, System.Drawing.Imaging.ImageFormat.Jpeg,
+        System.Drawing.Imaging.ImageFormat.Bmp, System.Drawing.Imaging.ImageFormat.Gif, System.Drawing.Imaging.ImageFormat.Tiff })
+    {
+        using var stream = new MemoryStream();
+        fixture.Save(stream, format);
+        using var decoded = await Input.ClipboardImage(stream.ToArray());
+        Expect(decoded.Count == 1 && decoded.Sizes[0].Width == fixture.Width && decoded.Sizes[0].Height == fixture.Height,
+            $"WIC decode {format}");
+    }
+}
+Console.WriteLine("Windows PNG, JPEG, BMP, GIF and TIFF decoding passed");
 
 var matches = Enumerable.Range(0, 4).Where(i => TextLayer.Read(new Sheet(sample,
     new Page(1, 1, (uint)i, 0, 0, 0, Box.Full), default, [])).Find("湖岸").Any()).ToArray();
