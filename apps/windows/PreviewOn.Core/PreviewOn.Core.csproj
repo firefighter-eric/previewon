@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <DisableRuntimeMarshalling>true</DisableRuntimeMarshalling>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\bindings\dotnet\PreviewOn.Kernel.csproj" />
+    <PackageReference Include="bblanchon.PDFium.Win32" Version="162.0.8230" />
+    <PackageReference Include="PDFsharp" Version="[6.2.4]" />
+    <PackageReference Include="System.Drawing.Common" Version="10.0.16" />
+    <Content Include="$(KernelPath)" Link="previewon_ffi.dll" CopyToOutputDirectory="PreserveNewest" />
+    <EmbeddedResource Include="..\..\web\public\Field-Notes.pdf" LogicalName="Field-Notes.pdf" />
+  </ItemGroup>
+</Project>
