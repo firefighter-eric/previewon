@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' blob:; font-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>PreviewOn · 本地验证</title>
+    <style>
+      body {
+        font: 15px/1.65 system-ui;
+        max-width: 760px;
+        margin: 48px auto;
+        color: #203041;
+        padding: 0 24px;
+      }
+      li {
+        border-bottom: 1px solid #e5e5e5;
+        padding: 6px 0;
+      }
+      h1 {
+        font-size: 23px;
+      }
+      small {
+        color: #667;
+      }
+      .passed {
+        color: #267848;
+      }
+      .failed {
+        color: #bc281d;
+      }
+      canvas {
+        max-width: 270px;
+        margin: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>PreviewOn · 浏览器验证</h1>
+    <small>仅使用内置示例与合成数据，在内存中导出、重开和测量。不会保存到磁盘。</small>
+    <ol></ol>
+    <strong role="status">正在运行</strong>
+    <section></section>
+    <script type="module" src="./browser.js"></script>
+  </body>
+</html>

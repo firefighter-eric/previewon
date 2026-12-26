@@ -1,0 +1,150 @@
+.panel {
+  border: none;
+  border-radius: 21px;
+  padding: 0;
+  color: var(--text);
+  background: var(--menu);
+  backdrop-filter: saturate(150%) blur(24px);
+  -webkit-backdrop-filter: saturate(150%) blur(24px);
+  box-shadow:
+    0 0 0 0.75px var(--border),
+    inset 0 1px 1px var(--glass-edge),
+    0 19px 62px #0004;
+  width: min(370px, calc(100vw - 24px));
+  max-height: calc(100% - 26px);
+  outline: none;
+}
+.panel::backdrop {
+  background: rgba(8, 10, 14, 0.18);
+}
+.panel form {
+  padding: 21px;
+}
+.panel h2 {
+  margin: 0 0 16px;
+  font-weight: 620;
+  font-size: 16px;
+}
+.panel section {
+  user-select: text;
+  -webkit-user-select: text;
+}
+.panel p {
+  line-height: 1.55;
+  color: var(--secondary);
+  margin: 12px 0 4px;
+  overflow-wrap: anywhere;
+}
+.panel footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 9px;
+  margin-top: 20px;
+}
+.panel label,
+.panel dl div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 11px;
+  font-size: 13px;
+}
+.panel dl div {
+  align-items: flex-start;
+}
+.panel dl dt {
+  color: var(--secondary);
+  flex: none;
+}
+.panel dl dd {
+  text-align: right;
+  word-break: break-word;
+  margin: 0;
+}
+.panel input,
+.panel select,
+.panel textarea {
+  min-width: 0;
+  width: 68%;
+  padding: 5px 8px;
+  border: 1px solid var(--divider);
+  background: var(--paper);
+  border-radius: 8px;
+  accent-color: var(--blue);
+}
+.panel textarea {
+  display: block;
+  resize: vertical;
+  width: 100%;
+  line-height: 1.5;
+}
+.panel .warning {
+  color: #df4732;
+}
+.panel .link {
+  margin-top: 11px;
+}
+.primary,
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  min-width: 78px;
+  padding: 4px 14px;
+  border-radius: 18px;
+  background: var(--paper);
+  box-shadow:
+    0 0 0 0.55px var(--border),
+    var(--shadow);
+  font-weight: 500;
+}
+.primary {
+  background: var(--blue);
+  color: #fff;
+}
+.primary:active,
+.secondary:active {
+  filter: brightness(0.85);
+}
+.adjust-panel {
+  margin: 66px 15px auto auto;
+  width: min(330px, calc(100vw - 30px));
+}
+.adjust-panel::backdrop {
+  background: transparent;
+}
+.adjust-panel input {
+  width: 60%;
+  padding: 0;
+}
+.adjust-panel output {
+  font:
+    12px ui-monospace,
+    monospace;
+  width: 38px;
+  text-align: right;
+}
+.signature-panel {
+  width: min(410px, calc(100vw - 24px));
+}
+.sign-pad {
+  background: white;
+  width: 100%;
+  border-radius: 10px;
+  touch-action: none;
+  cursor: crosshair;
+  box-shadow: inset 0 0 0 1px #0002;
+  margin-top: 16px;
+}
+@media (max-width: 759px) {
+  .panel input,
+  .panel textarea,
+  .panel select {
+    font-size: 16px;
+  }
+  .adjust-panel {
+    margin: auto auto 16px;
+  }
+}
