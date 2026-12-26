@@ -82,7 +82,7 @@ try {
     $outputs = @($exe)
     if ($Installer) {
         $setup = Join-Path $dist "$file-Setup.exe"
-        makensis.exe /V2 "/DARCH=$Arch" "/DSOURCE=$exe" "/DOUTPUT=$setup" "$root/apps/windows/installer/PreviewOn.nsi"
+        makensis.exe /V2 /INPUTCHARSET UTF8 "/DARCH=$Arch" "/DSOURCE=$exe" "/DOUTPUT=$setup" "$root/apps/windows/installer/PreviewOn.nsi"
         if ($LASTEXITCODE) { throw 'NSIS packaging failed' }
         $outputs += $setup
     }

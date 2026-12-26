@@ -2,11 +2,34 @@
 
 PreviewOn 是本地处理 PDF 和图片的跨平台应用。先用 Web 版对照 Mac 自带的“预览”打磨交互，再让原生客户端跟进。页面编辑、标记、图片调整和撤销历史共用一个 Rust 内核。
 
-目前可运行 **Web 版、macOS 原生开发版和 Windows 原生开发版**。Linux 仍在规划中。开源许可证待确定，当前没有公开发行包。
+目前可运行 **Windows 原生版、macOS 原生开发版和 Web 版**。Linux 仍在规划中。开源许可证待确定。
+
+**[下载 Windows x64 免安装版](https://github.com/firefighter-eric/previewon/releases/latest/download/PreviewOn-Windows-x64.exe)** · [ARM64 免安装版](https://github.com/firefighter-eric/previewon/releases/latest/download/PreviewOn-Windows-arm64.exe) · [安装包与 SHA-256 校验文件](https://github.com/firefighter-eric/previewon/releases/latest)
+
+## 支持的文件格式
+
+| 平台 | 可打开和预览 | 可导出 |
+| --- | --- | --- |
+| Windows | PDF、PNG、JPEG、WebP、BMP、GIF、TIFF、HEIC、AVIF | PDF、PNG、JPEG |
+| macOS | PDF、PNG、JPEG、WebP、BMP、GIF、TIFF、HEIC、HEIF、AVIF、JPEG 2000、ICO、ICNS | PDF、PNG、JPEG、HEIC、TIFF、BMP |
+| Web | PDF、PNG、JPEG、WebP、BMP、GIF、TIFF、HEIC、HEIF、AVIF | PDF、PNG、JPEG、WebP |
+
+- JPEG 包括 `.jpg` 和 `.jpeg`，TIFF 包括 `.tif` 和 `.tiff`。PDF 可导出整份或选页，图片导出当前页。可以把多张图片合并为一个 PDF。
+- 上表列出各端文件选择器接受的格式。Windows 使用系统图片解码器，WebP、HEIC 和 AVIF 可能需要相应的扩展。macOS 的读写能力取决于系统编解码器。Web 依赖浏览器，尤其是 HEIC、HEIF 和 TIFF，选择文件后仍可能无法解码。
+- Windows 和 Web 对多帧图片只显示静态首帧。macOS 将系统解码器识别的多帧图片按帧展开为多页，单个文件最多 256 帧。三端都不播放动画。
+- Windows 对受保护、带数字签名或交互表单的 PDF 仅提供阅读。打开需要密码的 PDF 时要输入正确密码。
 
 ## 在 Windows 上运行原生应用
 
 普通 Intel、AMD 电脑双击 `PreviewOn-Windows-x64.exe` 即可启动。免安装版内含运行库，首次启动会自动展开依赖。另提供按用户安装的 Setup 版本和 ARM64 交叉构建。当前开发包未签名。
+
+**空格快速预览**　先启动 PreviewOn，在文件资源管理器或桌面选中支持的文件。
+
+- **短按**空格打开预览，松手后继续显示。再按一次空格或 `Esc` 关闭。
+- **按住**空格临时查看，松手即关闭。预览从按下时开始显示。
+- 用滚轮或上下键翻页，多选文件时用左右键切换文件。按 `Enter` 在完整窗口中打开当前文件。
+
+默认关闭最后一个窗口时退出程序。在「更多操作」中勾选「关闭窗口后保留空格预览」即可让它留在托盘。右键托盘图标可退出快速预览。程序不会自行添加开机启动项。
 
 首次打开显示示例《北境手记》。按 `Ctrl+O` 打开本地 PDF、图片或多个文件，拖到缩略图栏可以插入。按 `Ctrl+F` 搜索，`Ctrl+Shift+A` 标记，`Ctrl+Shift+T` 提取文字或调用本机 OCR，`Ctrl+Shift+E` 检查导出结果，`Ctrl+S` 保存 PDF 副本。
 

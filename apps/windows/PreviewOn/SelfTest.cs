@@ -58,6 +58,52 @@ public sealed partial class MainWindow
             exit = 18;
             Adopt([Input.Empty()], true);
             if (book.Sheets.Length != 5 || !Current.Source.Blank) return;
+            exit = 19;
+            if (SpacePress.IsHold(100, 399) || !SpacePress.IsHold(100, 400) ||
+                !SpacePress.IsHold(int.MaxValue - 150, int.MinValue + 149)) return;
+            var testDir = Directory.CreateTempSubdirectory("PreviewOn-Space-");
+            var pdf = Path.Combine(testDir.FullName, "预览 示例.pdf");
+            var png = Path.Combine(testDir.FullName, "图像.png");
+            PreviewWindow? preview = null;
+            try
+            {
+                await File.WriteAllBytesAsync(pdf, data);
+                await File.WriteAllBytesAsync(png, Raster.Encode(snapshot[0], 250, false));
+                using var release = new SpacePress(Environment.TickCount, () => false);
+                preview = new PreviewWindow([pdf, png], 0);
+                bool gone = false;
+                preview.Closed += (_, _) => gone = true;
+                preview.Show(release.Held);
+                await Until(() => preview.Ready);
+                if (await release.Held) return;
+                preview.Turn(1);
+                await Until(() => preview.Ready && preview.PageIndex == 1);
+                await preview.LoadFile(1);
+                if (gone || !preview.Ready || preview.PageIndex != 0) return;
+                preview.Close();
+                preview = null;
+                exit = 20;
+                bool down = true;
+                preview = new PreviewWindow([png], 0);
+                bool dismissed = false;
+                preview.Closed += (_, _) => dismissed = true;
+                using var hold = new SpacePress(Environment.TickCount, () => Volatile.Read(ref down));
+                preview.Show(hold.Held);
+                await Until(() => preview.Ready);
+                await Task.Delay(360);
+                if (dismissed || hold.Held.IsCompleted) return;
+                Volatile.Write(ref down, false);
+                if (!await hold.Held) return;
+                await Until(() => dismissed);
+                preview = null;
+            }
+            finally
+            {
+                preview?.Close();
+                File.Delete(png);
+                File.Delete(pdf);
+                testDir.Delete();
+            }
             exit = 0;
         }
         catch (Exception) { /* The exit code identifies the failing phase. */ }

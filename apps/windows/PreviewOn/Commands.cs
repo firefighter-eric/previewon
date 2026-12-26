@@ -141,6 +141,30 @@ public sealed partial class MainWindow
         Sep(more);
         Item(more, "全屏阅读", () => Fullscreen(), null, "F11");
         Item(more, "幻灯片放映", () => Fullscreen(true), null, "F5");
+        Sep(more);
+        var quick = new ToggleMenuFlyoutItem { Text = "资源管理器空格预览" };
+        var resident = new ToggleMenuFlyoutItem { Text = "关闭窗口后保留空格预览" };
+        more.Opening += (_, _) =>
+        {
+            quick.IsChecked = QuickLook.Instance != null;
+            resident.IsChecked = QuickLook.Instance?.StayInTray == true;
+            resident.IsEnabled = QuickLook.Instance != null;
+        };
+        quick.Click += (_, _) =>
+        {
+            if (!quick.IsChecked) { QuickLook.Instance?.Disable(); return; }
+            if (QuickLook.Start(explicitRequest: true)) Message("在资源管理器中选中文件，按空格预览。");
+            else Message(QuickLook.InAnotherProcess ? "另一个 PreviewOn 已在提供空格预览。请使用托盘中的图标进行设置。" :
+                "暂时无法启用空格预览，请检查 Windows 资源管理器。", true);
+        };
+        resident.Click += (_, _) =>
+        {
+            QuickLook.Instance?.SetResident(resident.IsChecked);
+            Message(resident.IsChecked ? "关闭窗口后仍可按空格预览。右键托盘图标可以退出。" : "关闭所有窗口时退出 PreviewOn。");
+        };
+        more.Items.Add(quick);
+        more.Items.Add(resident);
+        Sep(more);
         Item(more, "关于 PreviewOn", () => _ = About());
         ButtonFor(Trailing, "\uE712", "更多操作", null).Flyout = more;
         add = ButtonFor(SideFooter, "\uE710", "插入与页面操作", null);
