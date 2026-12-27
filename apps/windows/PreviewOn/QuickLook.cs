@@ -17,17 +17,25 @@ internal sealed class QuickLook : IDisposable
     private readonly SubclassProc procedure;
     private readonly WinEventProc changed;
     private readonly uint taskbarCreated = RegisterWindowMessage("TaskbarCreated");
-    private readonly DispatcherTimer settle = new() { Interval = TimeSpan.FromMilliseconds(35) };
+    private readonly PreviewShortcut shortcut;
     private readonly System.Drawing.Icon icon = new(Path.Combine(AppContext.BaseDirectory, "PreviewOn.ico"), 32, 32);
     private nint foregroundHook, focusHook;
-    private bool registered, disposed, checking, recheck, tray, opening;
+    private bool disposed, tray, opening;
     private SelectionWorker? worker;
-    private ExplorerSelection.View? armed;
     private PreviewWindow? popup;
+    private bool Watching => !disposed && !opening && popup == null;
 
     internal static QuickLook? Instance { get; private set; }
     internal bool StayInTray { get; private set; }
-    internal static bool InAnotherProcess { get; private set; }
+    internal static bool InAnotherProcess
+    {
+        get
+        {
+            if (Instance != null || !Mutex.TryOpenExisting(Owner, out var other)) return false;
+            other.Dispose();
+            return true;
+        }
+    }
 
     internal static bool Start(bool trayOnly = false, bool explicitRequest = false)
     {
@@ -42,9 +50,8 @@ internal sealed class QuickLook : IDisposable
         try
         {
             mutex = new Mutex(false, Owner, out var created);
-            InAnotherProcess = !created;
             if (!created) { mutex.Dispose(); return false; }
-            service = new QuickLook(mutex) { StayInTray = trayOnly || mode == "tray" };
+            service = new QuickLook(mutex) { StayInTray = trayOnly || mode != "window" };
             if (!service.Attach()) { service.Dispose(); return false; }
             Instance = service;
             if (explicitRequest) service.Remember();
@@ -64,7 +71,10 @@ internal sealed class QuickLook : IDisposable
         hwnd = WindowNative.GetWindowHandle(host);
         procedure = Message;
         changed = OnWinEvent;
-        settle.Tick += Check;
+        shortcut = new PreviewShortcut(host.DispatcherQueue.CreateTimer(), ExplorerSelection.FocusedView,
+            async view => (await worker!.Read(view, 1)).Length != 0,
+            () => !SpacePress.Down && RegisterHotKey(hwnd, SpaceId, 0x4000, 0x20), // MOD_NOREPEAT
+            () => UnregisterHotKey(hwnd, SpaceId));
     }
 
     private bool Attach()
@@ -111,62 +121,34 @@ internal sealed class QuickLook : IDisposable
     {
         if (disposed) return;
         try { Refresh(); }
-        catch { Disarm(); }
+        catch { shortcut.Stop(); }
     }
 
     private void Refresh()
     {
-        if (disposed || opening || popup != null) { Disarm(); return; }
-        var focus = ExplorerSelection.FocusedView();
-        if (focus != armed || focus == null) Disarm();
-        if (focus == null) { settle.Stop(); return; }
-        if (!settle.IsEnabled) settle.Start();
+        if (Watching) shortcut.Refresh();
+        else shortcut.Stop();
     }
 
-    private async void Check(object? sender, object e)
+    private async void ShowPreview(SpacePress press, ExplorerSelection.View view)
     {
-        settle.Stop();
-        if (disposed || opening || popup != null) return;
-        if (checking) { recheck = true; return; }
-        checking = true;
-        try
-        {
-            if (ExplorerSelection.FocusedView() is not { } view) { Disarm(); return; }
-            bool selected = (await worker!.Read(view, 1)).Length != 0;
-            if (disposed || opening || popup != null) return;
-            if (!selected || view != ExplorerSelection.FocusedView()) { Disarm(); return; }
-            if (!registered && SpacePress.Down) { settle.Start(); return; }
-            // Reserve unmodified Space only while a supported file has focus.
-            if (!registered && RegisterHotKey(hwnd, SpaceId, 0x4000, 0x20)) // MOD_NOREPEAT
-            {
-                armed = view;
-                registered = true;
-            }
-        }
-        catch { Disarm(); }
-        finally
-        {
-            checking = false;
-            if (recheck && !disposed) { recheck = false; Refresh(); }
-        }
-    }
-
-    private void Disarm()
-    {
-        if (registered) UnregisterHotKey(hwnd, SpaceId);
-        registered = false;
-        armed = null;
-    }
-
-    private async void ShowPreview(SpacePress press)
-    {
+        if (!Watching) { press.Dispose(); return; }
         bool attached = false;
         try
         {
-            if (disposed || opening || !registered || armed is not { } view || view != ExplorerSelection.FocusedView()) return;
+            if (view != ExplorerSelection.FocusedView()) return;
             opening = true;
-            Disarm();
+            shortcut.Stop();
             var paths = await worker!.Read(view, 128);
+            // The selection itself can lag the notification on a newly opened view.
+            foreach (int delay in PreviewShortcut.RetryDelays)
+            {
+                if (paths.Length != 0 || disposed || view != ExplorerSelection.FocusedView()) break;
+                await Task.Delay(delay);
+                if (disposed || view != ExplorerSelection.FocusedView() ||
+                    (press.Held.IsCompletedSuccessfully && press.Held.Result)) return;
+                paths = await worker!.Read(view, 128);
+            }
             if (disposed || paths.Length == 0 || view != ExplorerSelection.FocusedView() ||
                 (press.Held.IsCompletedSuccessfully && press.Held.Result)) return;
             var window = new PreviewWindow(paths, view.Window);
@@ -195,8 +177,9 @@ internal sealed class QuickLook : IDisposable
         {
             if (message == WM_HOTKEY && w == SpaceId)
             {
+                if (!Watching || shortcut.Armed is not { } view) return 0;
                 var press = new SpacePress();
-                if (!host.DispatcherQueue.TryEnqueue(() => ShowPreview(press))) press.Dispose();
+                if (!host.DispatcherQueue.TryEnqueue(() => ShowPreview(press, view))) press.Dispose();
                 return 0;
             }
             if (message == TrayMessage)
@@ -211,13 +194,17 @@ internal sealed class QuickLook : IDisposable
                 if (!tray) host.DispatcherQueue.TryEnqueue(Dispose);
             }
         }
-        catch { Disarm(); }
+        catch { shortcut.Stop(); }
         return DefSubclassProc(window, message, w, l);
     }
 
     private void ShowEditor()
     {
-        if (disposed) return;
+        if (!disposed) ActivateEditor();
+    }
+
+    internal static void ActivateEditor()
+    {
         if (App.Windows.LastOrDefault() is not { } editor) App.OpenWindow([]);
         else
         {
@@ -265,9 +252,7 @@ internal sealed class QuickLook : IDisposable
         if (disposed) return;
         disposed = true;
         if (Instance == this) Instance = null;
-        Disarm();
-        settle.Stop();
-        settle.Tick -= Check;
+        shortcut.Dispose();
         if (foregroundHook != 0) UnhookWinEvent(foregroundHook);
         if (focusHook != 0) UnhookWinEvent(focusHook);
         worker?.Dispose();

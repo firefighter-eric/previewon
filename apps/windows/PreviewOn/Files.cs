@@ -10,6 +10,7 @@ public sealed partial class MainWindow
 
     private async Task Pick(bool insert)
     {
+        if (insert && !Writable) return;
         try
         {
             var picker = new FileOpenPicker(AppWindow.Id);
@@ -63,10 +64,12 @@ public sealed partial class MainWindow
         else
         {
             var next = new Book(inputs);
+            StopSlideShow();
             CancelWork();
             book?.Dispose();
             book = next;
             current = 0;
+            Notice.IsOpen = false;
             Search.Text = "";
             SideMode.SelectedIndex = 0;
             mode = Reading.Continuous;
@@ -79,31 +82,42 @@ public sealed partial class MainWindow
         }
     }
 
-    private void OnDragOver(object sender, DragEventArgs args)
+    private bool AcceptDrop(DragEventArgs args)
     {
-        if (args.DataView.Contains(StandardDataFormats.StorageItems))
-        {
-            args.AcceptedOperation = DataPackageOperation.Copy;
-            args.DragUIOverride.Caption = IsInsertion(args) ? "插入所选页之后" : "打开文档";
-            args.Handled = true;
-        }
+        // Internal thumbnail moves are handled by the ListView. External files always open.
+        if (!args.DataView.Contains(StandardDataFormats.StorageItems)) return false;
+        args.Handled = true;
+        bool accept = !busy && !closed && !inDialog;
+        args.AcceptedOperation = accept ? DataPackageOperation.Copy : DataPackageOperation.None;
+        return accept;
     }
 
-    private bool IsInsertion(DragEventArgs args) =>
-        book != null && Sidebar.Visibility == Visibility.Visible && args.GetPosition(Body).X < SideColumn.Width.Value;
+    private void OnDragOver(object sender, DragEventArgs args)
+    {
+        if (AcceptDrop(args)) args.DragUIOverride.Caption = "打开文件";
+    }
 
     private async void OnDrop(object sender, DragEventArgs args)
     {
-        if (!args.DataView.Contains(StandardDataFormats.StorageItems)) return;
-        args.Handled = true;
-        bool insert = IsInsertion(args);
+        if (!AcceptDrop(args)) return;
+        var deferral = args.GetDeferral();
+        string[] paths;
         try
         {
             var items = await args.DataView.GetStorageItemsAsync();
-            string[] paths = items.OfType<StorageFile>().Select(f => f.Path).ToArray();
-            if (paths.Length > 0) await OpenPaths(paths, insert);
+            paths = items.OfType<StorageFile>().Select(f => f.Path).ToArray();
         }
-        catch (Exception e) { Message(e.Message, true); }
+        catch (Exception e) { Message(e.Message, true); return; }
+        finally { deferral.Complete(); }
+        await OpenDroppedFiles(paths);
+    }
+
+    private Task OpenDroppedFiles(string[] paths)
+    {
+        var files = paths.Where(FileFormats.CanPreview).ToArray();
+        if (files.Length > 0) return OpenPaths(files, insert: false);
+        Message("请拖入支持的 PDF 或图片文件。", true);
+        return Task.CompletedTask;
     }
 
     private static string[] Originals() => App.Windows.SelectMany(w => w.book?.Paths ?? []).ToArray();

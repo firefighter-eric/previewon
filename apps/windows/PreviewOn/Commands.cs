@@ -146,7 +146,10 @@ public sealed partial class MainWindow
         var resident = new ToggleMenuFlyoutItem { Text = "关闭窗口后保留空格预览" };
         more.Opening += (_, _) =>
         {
-            quick.IsChecked = QuickLook.Instance != null;
+            bool elsewhere = QuickLook.InAnotherProcess;
+            quick.Text = elsewhere ? "空格预览已在运行（请在托盘中设置）" : "资源管理器空格预览";
+            quick.IsChecked = QuickLook.Instance != null || elsewhere;
+            quick.IsEnabled = !elsewhere;
             resident.IsChecked = QuickLook.Instance?.StayInTray == true;
             resident.IsEnabled = QuickLook.Instance != null;
         };

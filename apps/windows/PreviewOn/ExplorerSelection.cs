@@ -18,6 +18,11 @@ internal static class ExplorerSelection
 
     [DllImport("user32.dll")] private static extern int GetGUIThreadInfo(uint thread, ref GuiInfo info);
     [DllImport("user32.dll")] private static extern nint GetParent(nint window);
+    private delegate bool EnumChildProc(nint window, nint data);
+    [DllImport("user32.dll")] private static extern bool EnumChildWindows(nint parent, EnumChildProc callback, nint data);
+    [DllImport("user32.dll")] private static extern bool IsWindowVisible(nint window);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern nint FindWindowEx(nint parent, nint after, string className, string? title);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     private static extern int GetClassName(nint window, StringBuilder name, int count);
 
@@ -27,21 +32,62 @@ internal static class ExplorerSelection
         return GetClassName(window, name, name.Capacity) == 0 ? "" : name.ToString();
     }
 
-    internal static View? FocusedView()
+    internal static View? FocusedView() => FocusedView(out _);
+
+    internal static View? FocusedView(out bool inExplorer)
     {
+        inExplorer = false;
         var info = new GuiInfo { Size = (uint)Marshal.SizeOf<GuiInfo>() };
-        if (GetGUIThreadInfo(0, ref info) == 0 || info.Active == 0 || info.Focus == 0 ||
-            info.Caret != 0 || info.MenuOwner != 0 || info.Capture != 0 || (info.Flags & 0x1e) != 0) return null;
+        if (GetGUIThreadInfo(0, ref info) == 0 || info.Active == 0) return null;
         var shell = Class(info.Active);
         bool desktop = shell is "Progman" or "WorkerW";
         if (!desktop && shell is not ("CabinetWClass" or "ExploreWClass")) return null;
-        // Exclude edit boxes, the address bar, the navigation tree and search. The folder
-        // list and the tree can have the same class, but only the list has this ancestor.
-        if (Class(info.Focus) is not ("DirectUIHWND" or "SysListView32")) return null;
-        var child = info.Focus;
-        for (int i = 0; i < 12 && child != 0 && child != info.Active; i++, child = GetParent(child))
-            if (Class(child) == "SHELLDLL_DefView") return new(info.Active, child, desktop);
-        return null;
+        inExplorer = true;
+        if (info.Focus == 0 || info.Caret != 0 || info.MenuOwner != 0 ||
+            info.Capture != 0 || (info.Flags & 0x1e) != 0) return null;
+        // On reactivation Explorer can leave focus on its frame while the file
+        // selection stays intact. Never use this fallback for a focused child.
+        if (!desktop && info.Focus == info.Active) return VisibleFolder(info.Active);
+        var folder = FolderFromFocus(info.Focus, info.Active, Class, GetParent);
+        return folder == 0 ? null : new(info.Active, folder, desktop);
+    }
+
+    internal static nint FolderFromFocus(nint focus, nint frame, Func<nint, string> classOf, Func<nint, nint> parent)
+    {
+        // Windows 11 Gallery and the address/search boxes all use InputSiteWindowClass.
+        // Accept XAML focus only in the folder-view island directly under the Shell view.
+        var kind = classOf(focus);
+        bool xaml = kind is "InputSiteWindowClass" or "Microsoft.UI.Content.DesktopChildSiteBridge"
+            or "FileExplorer_FolderViewIsland";
+        if (!xaml && kind is not ("DirectUIHWND" or "SysListView32")) return 0;
+        var child = parent(focus);
+        for (int i = 0; i < 12 && child != 0 && child != frame; i++, child = parent(child))
+        {
+            var ancestor = classOf(child);
+            if (ancestor == "SHELLDLL_DefView")
+                return !xaml || kind == "FileExplorer_FolderViewIsland" ? child : 0;
+            if (xaml && ancestor is not ("Microsoft.UI.Content.DesktopChildSiteBridge" or "FileExplorer_FolderViewIsland"))
+                return 0;
+            kind = ancestor;
+        }
+        return 0;
+    }
+
+    private static View? VisibleFolder(nint frame)
+    {
+        // Windows 11 can keep every tab "visible" at the same coordinates.
+        // Search only the topmost tab in Z order, or the frame on older shells.
+        var tab = FindWindowEx(frame, 0, "ShellTabWindowClass", null);
+        nint folder = 0;
+        EnumChildWindows(tab != 0 ? tab : frame, (child, _) =>
+        {
+            if (!IsWindowVisible(child) || Class(child) != "SHELLDLL_DefView") return true;
+            // During navigation wait for one unambiguous view.
+            if (folder != 0) { folder = 0; return false; }
+            folder = child;
+            return true;
+        }, 0);
+        return folder == 0 ? null : new View(frame, folder, false);
     }
 
     private static readonly Guid ShellWindows = new("9BA05972-F6A8-11CF-A442-00A0C90A8F39");

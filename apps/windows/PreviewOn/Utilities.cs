@@ -36,7 +36,8 @@ public sealed partial class MainWindow
     private async Task About()
     {
         var notices = Path.Combine(AppContext.BaseDirectory, "ThirdPartyNotices.zip");
-        var choice = await Ask("PreviewOn", "Windows 原生版  0.1.0\n\nWinUI 3  ·  PDFium  ·  Rust\n所有文档在本机处理。\n\nCtrl+O 打开文件，Ctrl+I 插入文件。\n拖入边栏可合并，Ctrl+S 另存 PDF 副本。\n\n普通裁剪和覆盖标记无法安全删除内容。\n手写签名只表示笔迹。", "完成", "", File.Exists(notices) ? "另存第三方声明" : "");
+        var version = typeof(MainWindow).Assembly.GetName().Version!.ToString(3);
+        var choice = await Ask("PreviewOn", $"Windows 原生版  {version}\n\nWinUI 3  ·  PDFium  ·  Rust\n所有文档在本机处理。\n\n拖入文件或按 Ctrl+O 打开，Ctrl+I 插入文件。\nCtrl+S 另存 PDF 副本。\n\n普通裁剪和覆盖标记无法安全删除内容。\n手写签名只表示笔迹。", "完成", "", File.Exists(notices) ? "另存第三方声明" : "");
         if (choice == ContentDialogResult.Secondary) await Run(async () =>
         {
             var destination = await Destination("PreviewOn-ThirdPartyNotices", ".zip");
