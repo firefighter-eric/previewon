@@ -11,7 +11,7 @@
     <Nullable>enable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
-    <Version>0.1.0</Version>
+    <Version>0.1.1</Version>
     <DefaultItemExcludes>$(DefaultItemExcludes);bin\**;obj\**</DefaultItemExcludes>
     <KernelPath Condition="'$(KernelPath)'=='' and '$(RuntimeIdentifier)'=='win-arm64'">$(MSBuildThisFileDirectory)..\..\target\aarch64-pc-windows-msvc\release\previewon_ffi.dll</KernelPath>
     <KernelPath Condition="'$(KernelPath)'==''">$(MSBuildThisFileDirectory)..\..\target\release\previewon_ffi.dll</KernelPath>

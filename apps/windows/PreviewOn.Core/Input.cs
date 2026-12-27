@@ -48,12 +48,27 @@ public sealed class Input : IDisposable
     public static Input Pdf(byte[] data, string name, string? path = null, string? password = null) =>
         new(name, path, data, password);
 
+    private const int HeaderSize = 1024;
+    private static bool HasPdfHeader(ReadOnlySpan<byte> bytes) =>
+        bytes[..Math.Min(HeaderSize, bytes.Length)].IndexOf("%PDF-"u8) >= 0;
+
+    /// <summary>Read only the display pixels. A PDF needs the paged viewer and returns null.</summary>
+    public static async Task<Pixels?> PreviewImage(string path, int longEdge, CancellationToken token = default)
+    {
+        using var file = File.OpenRead(path);
+        var header = new byte[Math.Min(HeaderSize, file.Length)];
+        await file.ReadExactlyAsync(header, token).ConfigureAwait(false);
+        if (HasPdfHeader(header)) return null;
+        file.Position = 0;
+        return await Raster.DecodePreview(file, longEdge, token).ConfigureAwait(false);
+    }
+
     public static async Task<Input> Open(string path, string? password = null)
     {
         var full = System.IO.Path.GetFullPath(path);
         var name = System.IO.Path.GetFileName(full);
         var data = await File.ReadAllBytesAsync(full).ConfigureAwait(false);
-        if (data.AsSpan(0, Math.Min(1024, data.Length)).IndexOf("%PDF-"u8) >= 0)
+        if (HasPdfHeader(data))
             return Pdf(data, name, full, password);
         var image = await Raster.Decode(data).ConfigureAwait(false);
         return new Input(name, full, data, image.Bytes, image.Width, image.Height);

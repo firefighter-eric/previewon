@@ -34,6 +34,33 @@ public static class Raster
         return new(pixels.DetachPixelData(), w, h);
     }
 
+    // Decode to the premultiplied BGRA used by WriteableBitmap. Never feed a
+    // downsampled preview into an editable Input or copy the full image to GDI+.
+    internal static async Task<Pixels> DecodePreview(Stream file, int longEdge, CancellationToken token)
+    {
+        using var stream = file.AsRandomAccessStream();
+        var decoder = await BitmapDecoder.CreateAsync(stream).AsTask(token).ConfigureAwait(false);
+        uint width = decoder.PixelWidth, height = decoder.PixelHeight;
+        if (width == 0 || height == 0) throw new InvalidDataException("图片尺寸无效。");
+        double scale = Math.Min(1d, Math.Clamp(longEdge, 1, 3000) / (double)Math.Max(width, height));
+        int w = Math.Max(1, (int)Math.Round(width * scale));
+        int h = Math.Max(1, (int)Math.Round(height * scale));
+        var transform = new BitmapTransform
+        {
+            ScaledWidth = (uint)w, ScaledHeight = (uint)h,
+            InterpolationMode = BitmapInterpolationMode.Fant
+        };
+        var pixels = await decoder.GetPixelDataAsync(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Premultiplied,
+            transform, ExifOrientationMode.RespectExifOrientation, ColorManagementMode.ColorManageToSRgb)
+            .AsTask(token).ConfigureAwait(false);
+        token.ThrowIfCancellationRequested();
+        // The decoder scales before applying EXIF orientation.
+        if (decoder.OrientedPixelWidth != width) (w, h) = (h, w);
+        var bytes = pixels.DetachPixelData();
+        if (bytes.Length != w * h * 4) throw new InvalidDataException("预览图像尺寸不匹配。");
+        return new(bytes, w, h);
+    }
+
     private static void Validate(int w, int h)
     {
         if (w <= 0 || h <= 0 || w > 32767 || h > 32767 || (long)w * h > MaxPixels)

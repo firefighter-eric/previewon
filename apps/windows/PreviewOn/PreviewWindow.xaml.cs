@@ -9,8 +9,10 @@ public sealed partial class PreviewWindow : Window
     private readonly nint origin;
     private int file, page, generation, pages;
     private Book? book;
+    private CancellationTokenSource? loading;
     private Task<bool>? openingPress;
     private bool closed, active, rendering;
+    private int PreviewEdge => Math.Clamp(Math.Max(AppWindow.Size.Width, AppWindow.Size.Height) * 2, 1024, 3000);
     internal bool Ready => Picture.Source != null && !Spinner.IsActive;
     internal int PageIndex => page;
 
@@ -51,6 +53,7 @@ public sealed partial class PreviewWindow : Window
         {
             closed = true;
             ++generation;
+            loading?.Cancel();
             book?.Dispose();
             book = null;
             Picture.Source = null;
@@ -84,6 +87,9 @@ public sealed partial class PreviewWindow : Window
     {
         if (closed || index < 0 || index >= files.Length) return;
         int request = ++generation;
+        loading?.Cancel();
+        using var load = new CancellationTokenSource();
+        loading = load;
         file = index;
         page = pages = 0;
         book?.Dispose();
@@ -100,7 +106,18 @@ public sealed partial class PreviewWindow : Window
         Input? source = null;
         try
         {
-            source = await Task.Run(() => Input.Open(path));
+            int edge = PreviewEdge;
+            var image = await Task.Run(() => Input.PreviewImage(path, edge, load.Token), load.Token);
+            if (closed || request != generation) return;
+            if (image is { } pixels)
+            {
+                Picture.Source = MainWindow.Bitmap(pixels);
+                pages = 1;
+                UpdatePager();
+                Spinner.IsActive = false;
+                return;
+            }
+            source = await Task.Run(() => Input.Open(path), load.Token);
             if (closed || request != generation) return;
             book = new Book([source]);
             source = null;
@@ -115,7 +132,11 @@ public sealed partial class PreviewWindow : Window
             Status.Text = e is PasswordRequired ? "此文件需要密码。请按 Enter 在 PreviewOn 中打开。" :
                 $"暂时无法预览此文件。\n{e.Message}";
         }
-        finally { source?.Dispose(); }
+        finally
+        {
+            if (loading == load) loading = null;
+            source?.Dispose();
+        }
     }
 
     private void UpdatePager()
@@ -150,8 +171,7 @@ public sealed partial class PreviewWindow : Window
                 Status.Text = "";
                 try
                 {
-                    int edge = Math.Clamp(Math.Max(AppWindow.Size.Width, AppWindow.Size.Height) * 2, 1024, 3000);
-                    if (!sheet.Source.IsPdf) edge = Math.Min(edge, (int)Math.Max(sheet.Size.Width, sheet.Size.Height));
+                    int edge = PreviewEdge;
                     var pixels = await Task.Run(() => Raster.Display(sheet, edge));
                     if (request != generation) continue;
                     Picture.Source = MainWindow.Bitmap(pixels);

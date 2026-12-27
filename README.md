@@ -4,7 +4,12 @@ PreviewOn 是本地处理 PDF 和图片的跨平台应用。先用 Web 版对照
 
 目前可运行 **Windows 原生版、macOS 原生开发版和 Web 版**。Linux 仍在规划中。开源许可证待确定。
 
-**[下载 Windows x64 免安装版](https://github.com/firefighter-eric/previewon/releases/latest/download/PreviewOn-Windows-x64.exe)** · [ARM64 免安装版](https://github.com/firefighter-eric/previewon/releases/latest/download/PreviewOn-Windows-arm64.exe) · [安装包与 SHA-256 校验文件](https://github.com/firefighter-eric/previewon/releases/latest)
+| Windows 下载 | 安装版 | 免安装版 |
+| --- | --- | --- |
+| Intel 和 AMD 电脑 | [x64 安装包](https://github.com/firefighter-eric/previewon/releases/latest/download/PreviewOn-Windows-x64-Setup.exe) | [x64 免安装版](https://github.com/firefighter-eric/previewon/releases/latest/download/PreviewOn-Windows-x64.exe) |
+| Windows on Arm | [ARM64 安装包](https://github.com/firefighter-eric/previewon/releases/latest/download/PreviewOn-Windows-arm64-Setup.exe) | [ARM64 免安装版](https://github.com/firefighter-eric/previewon/releases/latest/download/PreviewOn-Windows-arm64.exe) |
+
+升级前请先保存修改，关闭所有窗口，并从系统托盘退出 PreviewOn。[查看更新说明和 SHA-256 校验文件](https://github.com/firefighter-eric/previewon/releases/latest)
 
 ## 支持的文件格式
 
@@ -23,15 +28,15 @@ PreviewOn 是本地处理 PDF 和图片的跨平台应用。先用 Web 版对照
 
 普通 Intel、AMD 电脑双击 `PreviewOn-Windows-x64.exe` 即可启动。免安装版内含运行库，首次启动会自动展开依赖。另提供按用户安装的 Setup 版本和 ARM64 交叉构建。当前开发包未签名。
 
-**空格快速预览**　先启动 PreviewOn，在文件资源管理器或桌面选中支持的文件。
+**空格快速预览**　从开始菜单启动 PreviewOn 即可使用。文件资源管理器、Windows 11「图库」或桌面选中支持的文件后，按空格预览。切回时如果文件仍然选中，无需重新点选。大图按预览窗口大小显示，原文件保持不变。
 
 - **短按**空格打开预览，松手后继续显示。再按一次空格或 `Esc` 关闭。
 - **按住**空格临时查看，松手即关闭。预览从按下时开始显示。
 - 用滚轮或上下键翻页，多选文件时用左右键切换文件。按 `Enter` 在完整窗口中打开当前文件。
 
-默认关闭最后一个窗口时退出程序。在「更多操作」中勾选「关闭窗口后保留空格预览」即可让它留在托盘。右键托盘图标可退出快速预览。程序不会自行添加开机启动项。
+默认关闭最后一个窗口后仍在托盘保留空格预览。在「更多操作」中可以取消「关闭窗口后保留空格预览」。已有设置会保留。右键托盘图标可退出快速预览。程序不会自行添加开机启动项。
 
-首次打开显示示例《北境手记》。按 `Ctrl+O` 打开本地 PDF、图片或多个文件，拖到缩略图栏可以插入。按 `Ctrl+F` 搜索，`Ctrl+Shift+A` 标记，`Ctrl+Shift+T` 提取文字或调用本机 OCR，`Ctrl+Shift+E` 检查导出结果，`Ctrl+S` 保存 PDF 副本。
+首次打开显示示例《北境手记》。按 `Ctrl+O` 或把文件拖到正文、缩略图栏都可以打开 PDF 或图片。要插入当前文档，请按 `Ctrl+I`。按 `Ctrl+F` 搜索，`Ctrl+Shift+A` 标记，`Ctrl+Shift+T` 提取文字或调用本机 OCR，`Ctrl+Shift+E` 检查导出结果，`Ctrl+S` 保存 PDF 副本。
 
 开发机从仓库根目录运行 `./script/windows.ps1 -Arch x64 -SelfTest`，输出到 `dist`。详见 [Windows 构建、快捷键和验证范围](apps/windows/README.md)。
 

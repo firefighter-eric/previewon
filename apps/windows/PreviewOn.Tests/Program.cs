@@ -134,6 +134,52 @@ using (var fixture = Raster.Render(rotated, 160))
 }
 Console.WriteLine("Windows PNG, JPEG, BMP, GIF and TIFF decoding passed");
 
+try
+{
+    // Indexed fixtures exercise both editor limits without allocating a full RGBA image.
+    foreach (var (width, height, expectedHeight) in new[] { (9000, 6000, 600), (36000, 600, 15) })
+    {
+        using (var large = new System.Drawing.Bitmap(width, height, System.Drawing.Imaging.PixelFormat.Format1bppIndexed))
+            large.Save(tmp, System.Drawing.Imaging.ImageFormat.Png);
+        var frame = await Input.PreviewImage(tmp, 900);
+        Expect(frame is { Width: 900 } && frame.Value.Height == expectedHeight &&
+            frame.Value.Bytes.Length == 900 * expectedHeight * 4, $"preview {width} x {height}");
+        try { using var full = await Input.Open(tmp); throw new Exception("scaled editor input"); }
+        catch (InvalidDataException e) when (e.Message.Contains("尺寸过大")) { }
+    }
+    using (var icon = new System.Drawing.Bitmap(3, 2))
+    {
+        icon.SetPixel(0, 0, System.Drawing.Color.FromArgb(128, 255, 0, 0));
+        icon.Save(tmp, System.Drawing.Imaging.ImageFormat.Png);
+    }
+    var small = await Input.PreviewImage(tmp, 1024);
+    Expect(small is { Width: 3, Height: 2 } && small.Value.Bytes is [0, 0, 128, 128, 0, 0, 0, 0, ..],
+        "premultiplied BGRA without upscaling");
+    using (var landscape = new System.Drawing.Bitmap(80, 40))
+    using (var data = new MemoryStream())
+    {
+        using (var g = System.Drawing.Graphics.FromImage(landscape))
+        {
+            g.Clear(System.Drawing.Color.Blue);
+            g.FillRectangle(System.Drawing.Brushes.Red, 0, 0, 40, 40);
+        }
+        landscape.Save(data, System.Drawing.Imaging.ImageFormat.Jpeg);
+        // JPEG APP1 with a single EXIF orientation tag (6 = 90 degrees clockwise).
+        var orientation = Convert.FromHexString("FFE100224578696600004D4D002A00000008000101120003000000010006000000000000");
+        var jpeg = data.ToArray();
+        File.WriteAllBytes(tmp, [.. jpeg.AsSpan(0, 2), .. orientation, .. jpeg.AsSpan(2)]);
+        var portrait = await Input.PreviewImage(tmp, 40);
+        Expect(portrait is { Width: 20, Height: 40 } && portrait.Value.Bytes[2] > 220 && portrait.Value.Bytes[^4] > 220,
+            "EXIF rotation after scaling");
+    }
+    try { await Input.PreviewImage(tmp, 100, new CancellationToken(true)); throw new Exception("cancelled preview"); }
+    catch (OperationCanceledException) { }
+    File.WriteAllBytes(tmp, original);
+    Expect(await Input.PreviewImage(tmp, 100) == null, "route PDF content to the paged viewer");
+}
+finally { File.Delete(tmp); }
+Console.WriteLine("Large and panoramic image previews, alpha, cancellation and PDF routing passed");
+
 var matches = Enumerable.Range(0, 4).Where(i => TextLayer.Read(new Sheet(sample,
     new Page(1, 1, (uint)i, 0, 0, 0, Box.Full), default, [])).Find("湖岸").Any()).ToArray();
 Expect(matches.SequenceEqual([1,2,3]), "Chinese PDF search");

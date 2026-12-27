@@ -3,6 +3,14 @@ RequestExecutionLevel user
 !include "MUI2.nsh"
 !include "LogicLib.nsh"
 Name "PreviewOn"
+!getdllversion "${SOURCE}" VER_
+!define APPVERSION "${VER_1}.${VER_2}.${VER_3}"
+VIProductVersion "${APPVERSION}.${VER_4}"
+VIAddVersionKey "ProductName" "PreviewOn"
+VIAddVersionKey "FileDescription" "PreviewOn Setup (${ARCH})"
+VIAddVersionKey "LegalCopyright" "PreviewOn contributors"
+VIAddVersionKey "FileVersion" "${APPVERSION}"
+VIAddVersionKey "ProductVersion" "${APPVERSION}"
 OutFile "${OUTPUT}"
 InstallDir "$LOCALAPPDATA\Programs\PreviewOn"
 Icon "..\PreviewOn\PreviewOn.ico"
@@ -23,7 +31,8 @@ Section
   File /oname=PreviewOn.exe "${SOURCE}"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   CreateShortcut "$SMPROGRAMS\PreviewOn.lnk" "$INSTDIR\PreviewOn.exe"
-  CreateShortcut "$SMPROGRAMS\PreviewOn 空格预览.lnk" "$INSTDIR\PreviewOn.exe" "--tray"
+  ; Older releases exposed the same executable twice in Windows Search.
+  Delete "$SMPROGRAMS\PreviewOn 空格预览.lnk"
   WriteRegStr HKCU "${APPKEY}" "FriendlyAppName" "PreviewOn"
   WriteRegStr HKCU "${APPKEY}\shell\open\command" "" '"$INSTDIR\PreviewOn.exe" "%1"'
   WriteRegStr HKCU "${APPKEY}\SupportedTypes" ".pdf" ""
@@ -39,7 +48,7 @@ Section
   WriteRegStr HKCU "${APPKEY}\SupportedTypes" ".avif" ""
   WriteRegStr HKCU "${UNKEY}" "DisplayName" "PreviewOn (${ARCH})"
   WriteRegStr HKCU "${UNKEY}" "DisplayIcon" "$INSTDIR\PreviewOn.exe"
-  WriteRegStr HKCU "${UNKEY}" "DisplayVersion" "0.1.0"
+  WriteRegStr HKCU "${UNKEY}" "DisplayVersion" "${APPVERSION}"
   WriteRegStr HKCU "${UNKEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
   WriteRegDWORD HKCU "${UNKEY}" "NoModify" 1
   WriteRegDWORD HKCU "${UNKEY}" "NoRepair" 1
